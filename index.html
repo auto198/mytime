@@ -178,7 +178,7 @@ function settings(){return `<div class="top rise"><h1>সেটিংস ⚙️<
 <div class="glass rise" style="--i:1;margin-top:18px"><label style="margin-top:0">নাম</label><input value="${esc(S.profile.name)}" onchange="S.profile.name=this.value;save()">
 <label>ডিফল্ট স্নুজ</label><div class="chips">${[5,10].map(v=>`<span class="chip ${S.profile.snooze===v?'on':''}" onclick="S.profile.snooze=${v};save();render(false)">${bn(v)} মিনিট</span>`).join('')}</div></div>
 <h2 class="rise" style="--i:2">ডেইলি টেমপ্লেট</h2><div class="row rise" style="--i:3"><button style="flex:1;padding:16px" onclick="tpl('n')">☀️ সাধারণ দিন</button><button style="flex:1;padding:16px" onclick="tpl('h')">🌴 ছুটির দিন</button></div><p class="mu">টেমপ্লেট নিলে বর্তমান কাজগুলো বদলে যাবে।</p>
-<h2 class="rise" style="--i:4">অন্যান্য</h2><button class="w rise" style="--i:5" onclick="testAlarm()">🔔 অ্যালার্ম টেস্ট করুন</button><button class="w rise" style="--i:6;margin-top:10px" onclick="perm()">নোটিফিকেশন অনুমতি</button>`}
+<h2 class="rise" style="--i:4">অন্যান্য</h2><button class="w rise" style="--i:5" onclick="testAlarm()">🔔 অ্যালার্ম টেস্ট করুন</button><button class="w rise" style="--i:6;margin-top:10px" onclick="nativeTest()">🔧 নেটিভ এলার্ম পরীক্ষা (১ মিনিট)</button><button class="w rise" style="--i:6;margin-top:10px" onclick="perm()">নোটিফিকেশন অনুমতি</button>`}
 function tpl(k){S.tasks=TPL[k].map((x,i)=>({id:'t'+Date.now()+i,name:x[0],icon:x[1],color:COLORS[x[2]],start:x[3],end:x[4],days:[0,1,2,3,4,5,6]}));save();tab='home';render()}
 function testAlarm(){ring({id:'test',name:'টেস্ট অ্যালার্ম',icon:'⏰',test:1})}
 function openForm(id){
@@ -252,6 +252,17 @@ async function nativeAfterAct(a,t,v){if(!LN)return;try{
  if(a==='start'){const e=new Date();e.setHours(0,0,0,0);e.setMinutes(t.end);
   if(e.getTime()>Date.now())await LN.schedule({notifications:[{id:9001,title:'⏰ MyTime',body:t.name+' সম্পন্ন হয়েছে? অ্যাপ খুলে জানান',channelId:'mytime_alarm',schedule:{at:e,allowWhileIdle:true}}]})}
 }catch(e){}}
+async function nativeTest(){
+ if(!LN){alert('❌ নেটিভ প্লাগইন পাওয়া যায়নি। Capacitor আছে? '+!!window.Capacitor);return}
+ const r=[];
+ try{await LN.requestPermissions()}catch(e){}
+ try{const p=await LN.checkPermissions();r.push('নোটিফিকেশন পারমিশন: '+p.display)}catch(e){r.push('পারমিশন এরর: '+e)}
+ try{const x=await LN.checkExactNotificationSetting();r.push('এক্সাক্ট অ্যালার্ম: '+x.exact_alarm)}catch(e){r.push('এক্সাক্ট এরর: '+e)}
+ try{await LN.createChannel({id:'mytime_alarm',name:'MyTime অ্যালার্ম',description:'কাজের সময়ের অ্যালার্ম',importance:5,visibility:1,vibration:true,lights:true});r.push('চ্যানেল: ঠিক')}catch(e){r.push('চ্যানেল এরর: '+e)}
+ try{await LN.schedule({notifications:[{id:9100,title:'⏰ MyTime টেস্ট',body:'১ মিনিট পরের টেস্ট নোটিফিকেশন',channelId:'mytime_alarm',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]});r.push('✅ ১ মিনিট পরের টেস্ট সেট হয়েছে')}catch(e){r.push('শিডিউল এরর: '+e)}
+ try{const q=await LN.getPending();r.push('পেন্ডিং এলার্ম: '+q.notifications.length)}catch(e){}
+ alert(r.join('\n')+'\n\nএখন অ্যাপ বন্ধ করে (রিসেন্ট থেকে সরিয়ে) ১ মিনিট অপেক্ষা করুন।');
+}
 if(S.profile)nativeInit();
 render();live();
 </script>
